@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ece9e2" />
+    <title>Voxel Diff</title>
+  </head>
+  <body>
+    <div class="app">
+      <canvas id="scene"></canvas>
+
+      <p class="status" id="status" role="status"></p>
+
+      <button type="button" class="menu-button" id="menu-button" aria-controls="panel" aria-expanded="true" aria-label="Close menu">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path class="icon-open" d="M4 7h16M4 12h16M4 17h16" />
+          <path class="icon-close" d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+
+      <aside class="panel" id="panel">
+        <h1>Voxel Diff</h1>
+        <p class="sub">Compare two STL files and see what was added and removed. Everything runs in your browser; the files never leave your device.</p>
+
+        <h2>Example</h2>
+        <div class="examples">
+          <button type="button" id="example">Suzanne vs Stanford bunny<small>Blender's monkey against the Stanford bunny</small></button>
+        </div>
+
+        <h2>Your files</h2>
+        <label class="file" data-slot="0">
+          <span class="label">Before (A)</span>
+          <span class="name" id="name-a">Choose STL…</span>
+          <input type="file" id="file-a" accept=".stl,model/stl" hidden />
+        </label>
+        <label class="file" data-slot="1">
+          <span class="label">After (B)</span>
+          <span class="name" id="name-b">Choose STL…</span>
+          <input type="file" id="file-b" accept=".stl,model/stl" hidden />
+        </label>
+        <div class="row">
+          <label for="voxel">Voxel (mm)</label>
+          <input type="number" id="voxel" min="0.1" max="10" step="0.05" placeholder="auto" inputmode="decimal" />
+          <button type="button" id="compare" class="primary" disabled>Compare</button>
+        </div>
+
+        <section id="result" hidden>
+          <h2>Result</h2>
+          <table class="volumes">
+            <tbody>
+              <tr><th>Volume A</th><td id="v-a"></td><td></td></tr>
+              <tr><th>Volume B</th><td id="v-b"></td><td></td></tr>
+              <tr><th>Shared</th><td id="v-common"></td><td></td></tr>
+              <tr class="added"><th>Added</th><td id="v-add"></td><td id="p-add"></td></tr>
+              <tr class="removed"><th>Removed</th><td id="v-rem"></td><td id="p-rem"></td></tr>
+            </tbody>
+          </table>
+          <p class="note" id="grid"></p>
+          <p class="warning" id="warning" hidden></p>
+
+          <div class="row">
+            <label for="opacity">Unchanged opacity</label>
+            <input type="range" id="opacity" min="0.05" max="1" step="0.05" value="1" />
+          </div>
+
+          <h2>Download</h2>
+          <div class="row buttons">
+            <button type="button" id="download-json">Report (JSON)</button>
+            <button type="button" id="download-added">added.stl</button>
+            <button type="button" id="download-removed">removed.stl</button>
+          </div>
+        </section>
+
+        <p class="credits">Suzanne is Blender's monkey (Blender Foundation). The bunny comes from the Stanford 3D Scanning Repository (Stanford Computer Graphics Laboratory).</p>
+      </aside>
+
+      <div class="footer" id="footer" hidden>
+        <button type="button" class="toggle" id="show-same" aria-pressed="true"><i class="swatch same"></i>Unchanged</button>
+        <button type="button" class="toggle" id="show-added" aria-pressed="true"><i class="swatch added"></i>Added</button>
+        <button type="button" class="toggle" id="show-removed" aria-pressed="true"><i class="swatch removed"></i>Removed</button>
+      </div>
+
+      <div class="drop" id="drop" hidden>Drop the two STL files here</div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
