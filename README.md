@@ -1,6 +1,8 @@
 # voxel-diff
 
-Compare two STL files and see what changed: what both solids share, what the second one adds, and what it removes. Built for 3D printing and fast enough to run on every pull request.
+A high-performance voxel diff for STL files. It compares two solids and reports what changed: what both share, what the second one adds, and what it removes. Two parts with a million triangles each, at 0.25 mm voxels (a billion voxels), take 0.21 s on a laptop CPU. The full numbers are under [Performance](#performance).
+
+Built for 3D printing and fast enough to run on every pull request.
 
 Open source under the [MIT license](LICENSE).
 
@@ -20,7 +22,19 @@ voxel-diff diff before.stl after.stl --voxel 0.25
 
 It prints the volume of each solid, of the intersection, and of what was added and removed. Useful options: `--json`, `--fail-on-diff` (exit status 1 when the solids differ, for CI), `--export out/` (writes the three regions as STL) and `--transform-b` (a 4 × 4 matrix to align the second file). `voxel-diff diff --help` lists the rest.
 
-It runs on the CPU (multithreaded) or on a GPU, with identical results. Two 250 mm parts with a million triangles each take about 0.3 s at 0.25 mm voxels on a 4-core machine.
+## Performance
+
+Voxels are stored one bit each, so filling and diffing work on 32 voxels per machine word, on all CPU cores or on a GPU. Both give bit-identical results.
+
+Measured on two 250 mm spheres with about a million triangles each:
+
+| Voxel size | Voxels | Laptop CPU (16 threads) | Laptop GPU (RTX 3060) | Cloud VM (4 cores) |
+| --- | --- | --- | --- | --- |
+| 0.4 mm | 0.25 billion | 0.13 s | 0.32 s | 0.17 s |
+| 0.25 mm | 1 billion | 0.21 s | 0.35 s | 0.29 s |
+| 0.1 mm | 15.8 billion | 1.6 s | 0.55 s | 2.5 s |
+
+The times cover voxelizing both meshes and diffing them. Reading the two STL files (98 MB together) adds about 0.15 s. At printing resolutions the CPU is faster, because the work is small enough that GPU setup and transfer dominate. The GPU pulls ahead at 0.1 mm. `--backend cpu` or `--backend gpu` picks one. By default the GPU is used when there is one.
 
 ## Web viewer
 
