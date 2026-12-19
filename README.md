@@ -4,6 +4,12 @@ Compare two STL files and see what changed: what both solids share, what the sec
 
 Open source under the [MIT license](LICENSE).
 
+## Motivation
+
+voxel-diff is a general-purpose tool for comparing two STL files. It started from a specific need: helping AI agents follow along while someone iterates on CAD designs. An agent can't easily tell what changed between two mesh exports, but given voxel-diff's output (what was added, what was removed, where, and how much), an LLM can reason about the change and give feedback.
+
+voxel-diff itself contains no AI. It just produces precise, structured facts (`--json`) that people, CI pipelines, or agents can use however they like.
+
 ## Command line
 
 ```bash
