@@ -50,6 +50,12 @@ npm run dev
 
 Both meshes are voxelized onto one grid at one bit per voxel, using exact integer arithmetic. The diff is then bitwise: `A & B` is shared, `B & ~A` is added, `A & ~B` is removed.
 
+## Design scope
+
+voxel-diff was built with desktop 3D printing in mind, and its defaults reflect that. It is tuned for parts that fit a typical desktop printer's build volume, around 256 × 256 × 256 mm, at voxel sizes down to 0.1 mm, which is about the finest detail an FDM printer can reproduce. At that scale, a full-volume diff is around 16 billion voxels, small enough to run in under two seconds on a laptop. The web viewer keeps the whole grid in memory, so for a full build volume it works at 0.3 mm or coarser.
+
+Larger parts or finer resolutions will still work, up to 4,096 voxels along each axis, but they fall outside what it has been optimized and tested for. Expect run time to grow with the cube of the size-to-resolution ratio.
+
 ## Limits
 
 Meshes must be watertight, and overlapping shells inside one STL cancel out where they overlap. The two files must already be in the same position, or be aligned with `--transform-b`.
