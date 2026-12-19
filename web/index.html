@@ -40,9 +40,12 @@
           <input type="file" id="file-b" accept=".stl,model/stl" hidden />
         </label>
         <div class="row">
-          <label for="voxel">Voxel (mm)</label>
-          <input type="number" id="voxel" min="0.1" max="10" step="0.05" placeholder="auto" inputmode="decimal" />
-          <button type="button" id="compare" class="primary" disabled>Compare</button>
+          <label for="voxel">Voxel size</label>
+          <input type="range" id="voxel" min="0.1" max="1" step="0.1" value="0.2" />
+          <output id="voxel-value" for="voxel">auto</output>
+        </div>
+        <div class="row">
+          <button type="button" id="compare" class="primary wide" disabled>Compare</button>
         </div>
 
         <section id="result" hidden>
