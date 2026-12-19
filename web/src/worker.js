@@ -34,8 +34,9 @@ function f64(ptr, n) {
 // Largest voxel grid we are willing to hold per mesh, in 32-bit words (256 MB).
 const MAX_WORDS = 64 * 1024 * 1024;
 
-// Smallest voxel size offered, in mm.
+// Smallest voxel size offered, and the largest one picked automatically, in mm.
 const MIN_VOXEL = 0.1;
+const MAX_AUTO = 1;
 
 function pickVoxel(bounds, wanted, maxTexture) {
   const size = [0, 1, 2].map((c) => bounds[3 + c] - bounds[c]);
@@ -44,15 +45,12 @@ function pickVoxel(bounds, wanted, maxTexture) {
     const wpr = Math.ceil(n[0] / 32);
     return n.every((d) => d <= 4096) && n[1] <= maxTexture && n[2] <= maxTexture && wpr * n[1] * n[2] <= MAX_WORDS;
   };
-  if (wanted) {
-    wanted = Math.max(MIN_VOXEL, wanted);
-    if (!fits(wanted)) throw new Error("That voxel size is too small for a part this big. Use a larger value.");
-    return wanted;
-  }
-  // Auto: about 640 voxels along the longest side, never finer than 0.1 mm.
-  let v = Math.max(MIN_VOXEL, Math.ceil(Math.max(...size) / 640 / 0.05) * 0.05);
-  while (!fits(v)) v += 0.05;
-  return Math.round(v * 100) / 100;
+  // The size asked for. With none, about 640 voxels along the longest side, in 0.1 mm steps.
+  let v = wanted || Math.min(MAX_AUTO, Math.ceil(Math.max(...size) / 640 / 0.1 - 1e-9) / 10);
+  v = Math.max(MIN_VOXEL, Math.round(v * 10) / 10);
+  // Then the next 0.1 mm step that fits in memory.
+  while (!fits(v)) v = Math.round((v + 0.1) * 10) / 10;
+  return v;
 }
 
 const handlers = {

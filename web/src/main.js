@@ -31,6 +31,9 @@ function setStatus(text, error = false) {
 
 function setFile(slot, name, buffer) {
   files[slot] = { name, buffer };
+  // A new part starts again at a voxel size that suits it.
+  voxelChosen = false;
+  showVoxel();
   $(slot ? "name-b" : "name-a").textContent = name;
   document.querySelector(`.file[data-slot="${slot}"]`).classList.add("ok");
   $("compare").disabled = !(files[0] && files[1]);
@@ -48,35 +51,52 @@ function percent(part, whole) {
   return whole ? `${number.format((100 * part) / whole)}%` : "";
 }
 
-const MIN_VOXEL = 0.1;
+// Voxel size in mm. Until the slider is touched, the size is picked to suit the part
+// (0 asks the worker to choose), and the slider then moves to the size that was used.
+let voxelChosen = false;
+const wantedVoxel = () => (voxelChosen ? parseFloat($("voxel").value) : 0);
+function showVoxel(mm = wantedVoxel()) {
+  $("voxel-value").textContent = mm ? `${number.format(mm)} mm` : "auto";
+}
 
-async function compare() {
+let busy = false;
+let again = false;
+
+// keepMenu: leave the menu open on a phone, for when the slider triggered the run.
+async function compare(keepMenu = false) {
   if (!(files[0] && files[1])) return;
+  if (busy) {
+    // The slider moved while a diff was running: run once more when it ends.
+    again = true;
+    return;
+  }
+  busy = true;
   $("compare").disabled = true;
   setStatus("Computing…");
   try {
-    // Finer than 0.1 mm is below what a printer nozzle can resolve.
-    let wanted = parseFloat($("voxel").value);
-    if (wanted > 0 && wanted < MIN_VOXEL) {
-      wanted = MIN_VOXEL;
-      $("voxel").value = MIN_VOXEL;
-    }
+    const wanted = wantedVoxel();
     const result = await call("diff", {
       // Copies, so the same files can be compared again with another voxel size.
       a: files[0].buffer.slice(0),
       b: files[1].buffer.slice(0),
-      voxel: wanted > 0 ? wanted : 0,
+      voxel: wanted,
       maxTexture: viewer.maxTexture,
     });
-    show(result);
+    result.info.wanted = wanted;
+    show(result, keepMenu);
   } catch (err) {
     setStatus(err.message, true);
   } finally {
+    busy = false;
     $("compare").disabled = false;
+  }
+  if (again) {
+    again = false;
+    compare(true);
   }
 }
 
-function show(result) {
+function show(result, keepMenu) {
   const { info } = result;
   const mm3 = (voxels) => voxels * info.voxel ** 3;
   const { intersection, added, removed } = info.voxels;
@@ -105,7 +125,15 @@ function show(result) {
   $("v-rem").textContent = volume(v.removed);
   $("p-add").textContent = percent(v.added, v.b);
   $("p-rem").textContent = percent(v.removed, v.a);
-  $("grid").textContent = `Grid of ${info.grid.join(" × ")} voxels at ${number.format(info.voxel)} mm, computed in ${number.format(info.ms / 1000)} s.`;
+  let grid = `Grid of ${info.grid.join(" × ")} voxels at ${number.format(info.voxel)} mm, computed in ${info.ms < 10 ? "under 0.01" : number.format(info.ms / 1000)} s.`;
+  if (info.wanted && info.voxel > info.wanted + 1e-9) {
+    // The worker had to pick a coarser grid than the one asked for.
+    grid += ` This part is too big for ${number.format(info.wanted)} mm in the browser, so ${number.format(info.voxel)} mm was used.`;
+  }
+  // Show the size that was really used.
+  $("voxel").value = info.voxel;
+  showVoxel(info.voxel);
+  $("grid").textContent = grid;
   const open = ["A", "B"].filter((_, i) => info.openRows[i] > 0);
   $("warning").hidden = open.length === 0;
   $("warning").textContent = open.length
@@ -115,7 +143,7 @@ function show(result) {
   $("footer").hidden = false;
   setStatus(report.identical ? "The two solids are identical at this voxel size." : "");
   viewer.setResult(result);
-  if (small.matches) setMenu(false);
+  if (small.matches && !keepMenu) setMenu(false);
 }
 
 function download(name, data, type) {
@@ -141,7 +169,14 @@ async function downloadRegion(region, name, button) {
 
 $("file-a").addEventListener("change", (e) => e.target.files[0] && readInto(0, e.target.files[0]));
 $("file-b").addEventListener("change", (e) => e.target.files[0] && readInto(1, e.target.files[0]));
-$("compare").addEventListener("click", compare);
+$("compare").addEventListener("click", () => compare());
+$("voxel").addEventListener("input", () => {
+  voxelChosen = true;
+  showVoxel();
+});
+// Once there is a result, releasing the slider recomputes it at the new size.
+$("voxel").addEventListener("change", () => report && compare(true));
+showVoxel();
 
 // The example: two famous test models, 60 mm tall, standing on the same spot.
 const example = ["suzanne.stl", "stanford-bunny.stl"];

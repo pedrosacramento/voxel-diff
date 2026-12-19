@@ -169,15 +169,14 @@ h2 {
   flex-wrap: wrap;
 }
 
-input[type="number"] {
-  width: 84px;
-  height: 44px;
-  box-sizing: border-box;
-  padding: 0 8px;
-  border: 1px solid #b9b3a7;
-  border-radius: 10px;
-  font: inherit;
-  font-size: 16px;
+output {
+  width: 56px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+button.wide {
+  flex: 1;
 }
 
 input[type="range"] {
